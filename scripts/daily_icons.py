@@ -8,8 +8,9 @@
 #
 #   python scripts/daily_icons.py
 #
-# each set lives in scripts/daily/<theme>.py as 14 drawing functions in an `icons`
-# list; `sets` below is the cycle order. renders every set into Data/daily/1..N
+# each set lives in scripts/daily/<theme>.py as an `icons` list of 14 drawing
+# functions, or paths (from the repo root) of existing images to reuse as they
+# are, such as "Data/icons/frog.png"; `sets` below is the cycle order. renders every set into Data/daily/1..N
 # with headless edge, writes svgs and a contact sheet per set to tmp/daily
 # (scratch, gitignored), and updates the daily_sets list in pack.lua.
 #
@@ -30,9 +31,9 @@ pack_script = root / "pack.lua"
 count = 14
 
 # cycle order: set 1 is also what overlays without scripting show.
-# wintersday is the only set so far.
 sets = [
     "wintersday",
+    "animals",
 ]
 
 def contact_sheet(number, theme, names):
@@ -63,15 +64,18 @@ def main():
         (svg_folder / str(number)).mkdir(parents=True, exist_ok=True)
         (png_folder / str(number)).mkdir(parents=True, exist_ok=True)
         for n, draw in enumerate(icons, 1):
+            png_path = png_folder / str(number) / ("%d.png" % n)
+            if isinstance(draw, str):
+                shutil.copyfile(root / draw, png_path)
+                continue
             # drawn as is, measured, then drawn again centered and scaled to fill_target
             parts = draw()
             svg_path = svg_folder / str(number) / ("%d_%s.svg" % (n, draw.__name__))
-            png_path = png_folder / str(number) / ("%d.png" % n)
             svg_path.write_text(make_svg(parts))
             render(svg_path, png_path)
             svg_path.write_text(make_svg(parts, fit_transform(opaque_bounds(png_path))))
             render(svg_path, png_path)
-        contact_sheet(number, theme, [draw.__name__ for draw in icons])
+        contact_sheet(number, theme, [Path(draw).stem if isinstance(draw, str) else draw.__name__ for draw in icons])
         print("wrote %s (%s), sheet in %s" % (png_folder / str(number), theme, svg_folder / ("%d_sheet.png" % number)))
 
     text = pack_script.read_text()

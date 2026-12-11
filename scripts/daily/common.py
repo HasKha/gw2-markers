@@ -12,9 +12,12 @@
 # - some sets break these on purpose, for fun; say so at the top of the set.
 #
 # the style follows Data/icons (frog, fish, fox): every part outlined in near
-# black, flat bright fills with one darker shade area, dark eyes with a white
-# glint, and the subject filling the whole canvas, so the icons match those in
-# size and stay readable over any floor.
+# black, flat fills in strong saturated colors, dark eyes with a white glint, and
+# the subject filling the whole canvas, so the icons match those in size and
+# stay readable over any floor. no two-tone shading (a darker area on one side):
+# it was tried, and from afar it only muddies the color. a subject with thin or
+# long parts (wings, a long face, big ears) comes out small once fitted to the
+# canvas: keep the main mass chunky.
 #
 # icons are drawn in a -64..64 box centered on 0,0 and rendered at 512px like
 # Data/icons. outlines are centered on the shape edge, so keep shapes within
@@ -40,16 +43,12 @@ line = 4.0  # outline width in the 128 box: ~3% of the icon, as in Data/icons
 thin = 2.5  # for small details, where a full outline would swallow the fill
 
 white = "#ffffff"
-snow_shade = "#d5e3f2"
-red = "#f2464c"
-red_shade = "#cf353b"
-gold = "#ffd23f"
-gold_shade = "#f2ae22"
-green = "#4cc461"
-green_shade = "#33a049"
-blue = "#4d9bff"
-blue_shade = "#3478db"
-eye_color = "#2e2e38"
+red = "#ff3340"
+gold = "#ffcc00"
+green = "#22c94a"
+blue = "#1f86ff"
+pink = "#ff8fb4"  # cheeks, inner ears, noses
+eye_color = "#2a2a35"
 
 def pts(points):
     return " ".join("%.2f,%.2f" % p for p in points)
@@ -100,11 +99,6 @@ def clipped(clip_element, *inner):
     clip_id = "clip%d" % next(_clip_ids)
     return '<clipPath id="%s">%s</clipPath><g clip-path="url(#%s)">%s</g>' % (clip_id, clip_element, clip_id, "".join(inner))
 
-def shaded(make, fill, *shade):
-    # an outlined shape with a shade area: make(fill, outlined) draws the shape.
-    # fill, then the shade clipped to the shape, then the outline over both
-    return make(fill, False) + clipped(make("#000", False), *shade) + make("none", True)
-
 def eye(cx, cy, r):
     # dark eye with a white glint, as in Data/icons
     return circle(cx, cy, r, eye_color, width=thin) + circle(cx + r * 0.3, cy - r * 0.35, r * 0.35, white, outlined=False)
@@ -129,9 +123,9 @@ def make_svg(parts, transform=""):
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="{s}" height="{s}" viewBox="-64 -64 128 128">{p}</svg>'
             ).format(s=size, p=body)
 
-# every icon is scaled to span this much of the canvas on its longer side,
-# between Data/icons' animals (~1.0) and kitty (0.83), so all sets match in size
-fill_target = 0.94
+# every icon is scaled to span this much of the canvas on its longer side, close
+# to Data/icons' animals (~1.0; kitty is 0.83), so all sets match in size
+fill_target = 0.97
 
 def opaque_bounds(png_path: Path):
     # (left, top, right, bottom) of the visible pixels in a rendered icon, in the
