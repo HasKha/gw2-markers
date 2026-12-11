@@ -12,11 +12,14 @@
 #
 # each set lives in scripts/daily/<theme>.py as an `icons` list of 14 drawing
 # functions, or paths (from the repo root) of existing images to reuse as they
-# are, such as "Data/icons/frog.png"; `sets` below is the cycle order. renders
+# are, such as "Data/icons/frog.png", or handmade("name") for an image made by
+# hand and kept only in Data/daily/<set>/<n>.png; and optionally a `name` for the scripts
+# menu, when it differs from the module's (such as "@"). `sets` below is the cycle order. renders
 # the sets into Data/daily/1..N (a set's folder is its place in `sets`) with
 # headless edge, writes svgs and a contact sheet per set to tmp/daily (scratch,
 # gitignored), and updates the daily_sets list in pack.lua. the pngs are then
-# shrunk into palette pngs by pngshrink.py, to keep the zip small.
+# shrunk into palette pngs by pngshrink.py, to keep the zip small. handmade
+# images are left exactly as they are: run pngshrink.py on them by hand if wanted.
 #
 
 import argparse
@@ -27,7 +30,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from daily.common import edge, fit_transform, make_svg, opaque_bounds, render
+from daily.common import edge, fit_transform, handmade, make_svg, opaque_bounds, render
 from pngshrink import shrink
 
 root = Path(__file__).resolve().parent.parent
@@ -43,6 +46,7 @@ sets = [
     "roman",
     "binary",
     "hex",
+    "rhymes",
 ]
 
 def contact_sheet(number, theme, names):
@@ -63,6 +67,11 @@ def contact_sheet(number, theme, names):
                         "--screenshot=" + str(svg_folder / ("%d_sheet.png" % number)), html_path.as_uri()],
                        check=True, capture_output=True)
 
+def display_name(theme):
+    # what the scripts menu calls a set: its module's `name`, if it has one (a
+    # name python cannot import, such as "@"), else the module's own name
+    return getattr(importlib.import_module("daily." + theme), "name", theme)
+
 def main():
     parser = argparse.ArgumentParser(description="Render the daily geyser icon sets.")
     parser.add_argument("--set", action="append", choices=sets, dest="only",
@@ -76,15 +85,23 @@ def main():
     for number, theme in enumerate(sets, 1):
         if only and theme not in only:
             continue
-        # a set's folder is rebuilt whole, so no image from an older version lingers
-        if (png_folder / str(number)).exists():
-            shutil.rmtree(png_folder / str(number))
         icons = importlib.import_module("daily." + theme).icons
         assert len(icons) == count, "%s needs exactly %d icons, has %d" % (theme, count, len(icons))
+        # a set's folder is rebuilt, so no image from an older version lingers;
+        # only handmade images, which exist nowhere else, are kept
+        kept = {"%d.png" % n for n, draw in enumerate(icons, 1) if isinstance(draw, handmade)}
+        for old in (png_folder / str(number)).glob("*"):
+            if old.is_dir():
+                shutil.rmtree(old)
+            elif old.name not in kept:
+                old.unlink()
         (svg_folder / str(number)).mkdir(parents=True, exist_ok=True)
         (png_folder / str(number)).mkdir(parents=True, exist_ok=True)
         for n, draw in enumerate(icons, 1):
             png_path = png_folder / str(number) / ("%d.png" % n)
+            if isinstance(draw, handmade):
+                assert png_path.exists(), "%s icon %d (%s) is handmade, but %s is missing" % (theme, n, draw.__name__, png_path)
+                continue
             if isinstance(draw, str):
                 shutil.copyfile(root / draw, png_path)
                 continue
@@ -99,12 +116,13 @@ def main():
             render(svg_path, png_path)
         # palette pngs, a third of the size, so each new set adds little to the zip
         for png_path in (png_folder / str(number)).glob("*.png"):
-            shrink(png_path)
-        contact_sheet(number, theme, [Path(draw).stem if isinstance(draw, str) else draw.__name__ for draw in icons])
+            if png_path.name not in kept:
+                shrink(png_path)
+        contact_sheet(number, display_name(theme), [Path(draw).stem if isinstance(draw, str) else draw.__name__ for draw in icons])
         print("wrote %s (%s), sheet in %s" % (png_folder / str(number), theme, svg_folder / ("%d_sheet.png" % number)))
 
     text = pack_script.read_text()
-    names = ", ".join('"%s"' % theme for theme in sets)
+    names = ", ".join('"%s"' % display_name(theme) for theme in sets)
     updated, found = re.subn(r"local daily_sets = \{[^}]*\}", "local daily_sets = { %s }" % names, text)
     assert found == 1, "daily_sets not found in pack.lua"
     if updated != text:
