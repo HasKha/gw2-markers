@@ -1,0 +1,86 @@
+#
+# ura toxic geyser "daily" markers: sets of 14 icons, cycled one set a day.
+#
+# w8.xml has 14 markers (same order as the numbers set) showing Data/daily/1/<n>.png;
+# pack.lua points them at Data/daily/<set>/<n>.png, moving on to the next set at
+# every daily reset and wrapping around after the last. adding or reordering sets
+# only changes the images and pack.lua's list of sets, never w8.xml.
+#
+#   python scripts/daily_icons.py
+#
+# each set lives in scripts/daily/<theme>.py as 14 drawing functions in an `icons`
+# list; `sets` below is the cycle order. renders every set into Data/daily/1..N
+# with headless edge, writes svgs and a contact sheet per set to tmp/daily
+# (scratch, gitignored), and updates the daily_sets list in pack.lua.
+#
+
+import importlib
+import re
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+from daily.common import edge, fit_transform, make_svg, opaque_bounds, render
+
+root = Path(__file__).resolve().parent.parent
+svg_folder = root / "tmp/daily"
+png_folder = root / "Data/daily"
+pack_script = root / "pack.lua"
+count = 14
+
+# cycle order: set 1 is also what overlays without scripting show.
+# wintersday is the only set so far.
+sets = [
+    "wintersday",
+]
+
+def contact_sheet(number, theme, names):
+    # all 14 icons on a floor-ish background, to eyeball a set at a glance
+    cells = "".join('<div><img src="%s" width="128"><br>%d %s</div>'
+                    % ((png_folder / str(number) / ("%d.png" % n)).as_uri(), n, name)
+                    for n, name in enumerate(names, 1))
+    html = ('<html><body style="margin:0;background:#3b4a2a;color:#fff;font:13px sans-serif">'
+            '<div style="padding:4px">set %d: %s</div>'
+            '<div style="display:grid;grid-template-columns:repeat(7,148px);text-align:center">%s</div>'
+            '</body></html>' % (number, theme, cells))
+    html_path = svg_folder / ("%d_sheet.html" % number)
+    html_path.write_text(html)
+    with tempfile.TemporaryDirectory() as profile:
+        subprocess.run([str(edge), "--headless", "--disable-gpu", "--hide-scrollbars",
+                        "--user-data-dir=" + profile, "--force-device-scale-factor=1",
+                        "--allow-file-access-from-files", "--window-size=1036,340",
+                        "--screenshot=" + str(svg_folder / ("%d_sheet.png" % number)), html_path.as_uri()],
+                       check=True, capture_output=True)
+
+def main():
+    # folders of sets no longer in the list would still ship in the zip
+    if png_folder.exists():
+        shutil.rmtree(png_folder)
+    for number, theme in enumerate(sets, 1):
+        icons = importlib.import_module("daily." + theme).icons
+        assert len(icons) == count, "%s needs exactly %d icons, has %d" % (theme, count, len(icons))
+        (svg_folder / str(number)).mkdir(parents=True, exist_ok=True)
+        (png_folder / str(number)).mkdir(parents=True, exist_ok=True)
+        for n, draw in enumerate(icons, 1):
+            # drawn as is, measured, then drawn again centered and scaled to fill_target
+            parts = draw()
+            svg_path = svg_folder / str(number) / ("%d_%s.svg" % (n, draw.__name__))
+            png_path = png_folder / str(number) / ("%d.png" % n)
+            svg_path.write_text(make_svg(parts))
+            render(svg_path, png_path)
+            svg_path.write_text(make_svg(parts, fit_transform(opaque_bounds(png_path))))
+            render(svg_path, png_path)
+        contact_sheet(number, theme, [draw.__name__ for draw in icons])
+        print("wrote %s (%s), sheet in %s" % (png_folder / str(number), theme, svg_folder / ("%d_sheet.png" % number)))
+
+    text = pack_script.read_text()
+    names = ", ".join('"%s"' % theme for theme in sets)
+    updated, found = re.subn(r"local daily_sets = \{[^}]*\}", "local daily_sets = { %s }" % names, text)
+    assert found == 1, "daily_sets not found in pack.lua"
+    if updated != text:
+        pack_script.write_text(updated)
+    print("pack.lua cycles %d set%s: %s" % (len(sets), "" if len(sets) == 1 else "s", names))
+
+if __name__ == "__main__":
+    main()

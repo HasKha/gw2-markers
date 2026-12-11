@@ -6,7 +6,7 @@ import fnmatch
 script_path = Path(os.path.abspath(__file__))
 markers_folder = script_path.parent.parent
 zip_name = "haskha_markers.zip"
-includes = ["*.xml", "Data/*", "README.md", "LICENSE"]
+includes = ["*.xml", "pack.lua", "Data/*", "README.md", "LICENSE"]
 excludes = ["tmp/*"]
 
 with zipfile.ZipFile(zip_name, 'w', zipfile.ZIP_DEFLATED) as zip_ref:
