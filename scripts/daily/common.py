@@ -26,6 +26,7 @@
 # centered and scaled to fill_target, so every set comes out the same size.
 #
 
+import base64
 import itertools
 import math
 import re
@@ -103,6 +104,25 @@ def eye(cx, cy, r):
     # dark eye with a white glint, as in Data/icons
     return circle(cx, cy, r, eye_color, width=thin) + circle(cx + r * 0.3, cy - r * 0.35, r * 0.35, white, outlined=False)
 
+repo = Path(__file__).resolve().parent.parent.parent
+
+def image(png, x=-64, y=-64, width=128, height=None, crop=None):
+    # an existing png from the repo, such as "Data/numbers/4.png", drawn into the
+    # box at x, y (by default the whole 128 box). crop=(left, top, width, height)
+    # in the png's pixels draws just that part. embedded, so the svg stands alone.
+    # a drawing made of it is measured and fitted like any other, which rescales
+    # images whose subject only fills part of their canvas
+    href = "data:image/png;base64," + base64.b64encode((repo / png).read_bytes()).decode()
+    if crop is None:
+        height = height or width
+        return '<image href="%s" x="%s" y="%s" width="%s" height="%s"/>' % (href, x, y, width, height)
+    left, top, crop_width, crop_height = crop
+    height = height or width * crop_height / crop_width
+    size = struct.unpack(">II", (repo / png).read_bytes()[16:24])
+    return ('<svg x="%s" y="%s" width="%s" height="%s" viewBox="%s %s %s %s" preserveAspectRatio="none">'
+            '<image href="%s" width="%s" height="%s"/></svg>'
+            % (x, y, width, height, left, top, crop_width, crop_height, href, size[0], size[1]))
+
 def starburst(cx, cy, radii, inner, rotation=0):
     points = []
     n = len(radii)
@@ -176,13 +196,14 @@ def opaque_bounds(png_path: Path):
 # canvas is narrowed to fit rather than shrunk
 fit_height = 0.7
 
-def fit_transform(bounds, mode="longest"):
+def fit_transform(bounds, mode="longest", height=None):
     # centers the icon and scales it: its longer side to fill_target of the
-    # canvas, or with mode "height" its height to fit_height
+    # canvas, or with mode "height" its height to `height` (default fit_height),
+    # for a set whose icons are long rows of letters
     left, top, right, bottom = bounds
     cx, cy = (left + right) / 2, (top + bottom) / 2
     if mode == "height":
-        scale_y = fit_height * 128 / (bottom - top)
+        scale_y = (height or fit_height) * 128 / (bottom - top)
         scale_x = min(scale_y, fill_target * 128 / (right - left))
     else:
         scale_x = scale_y = fill_target * 128 / max(right - left, bottom - top)

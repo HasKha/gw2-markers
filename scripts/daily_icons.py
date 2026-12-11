@@ -15,7 +15,8 @@
 # are, such as "Data/icons/frog.png"; `sets` below is the cycle order. renders
 # the sets into Data/daily/1..N (a set's folder is its place in `sets`) with
 # headless edge, writes svgs and a contact sheet per set to tmp/daily (scratch,
-# gitignored), and updates the daily_sets list in pack.lua.
+# gitignored), and updates the daily_sets list in pack.lua. the pngs are then
+# shrunk into palette pngs by pngshrink.py, to keep the zip small.
 #
 
 import argparse
@@ -27,6 +28,7 @@ import tempfile
 from pathlib import Path
 
 from daily.common import edge, fit_transform, make_svg, opaque_bounds, render
+from pngshrink import shrink
 
 root = Path(__file__).resolve().parent.parent
 svg_folder = root / "tmp/daily"
@@ -39,6 +41,8 @@ sets = [
     "wintersday",
     "animals",
     "roman",
+    "binary",
+    "hex",
 ]
 
 def contact_sheet(number, theme, names):
@@ -91,8 +95,11 @@ def main():
             svg_path.write_text(make_svg(parts, "scale(0.5)"))
             render(svg_path, png_path)
             bounds = [edge * 2 for edge in opaque_bounds(png_path)]
-            svg_path.write_text(make_svg(parts, fit_transform(bounds, getattr(draw, "fit", "longest"))))
+            svg_path.write_text(make_svg(parts, fit_transform(bounds, getattr(draw, "fit", "longest"), getattr(draw, "fit_height", None))))
             render(svg_path, png_path)
+        # palette pngs, a third of the size, so each new set adds little to the zip
+        for png_path in (png_folder / str(number)).glob("*.png"):
+            shrink(png_path)
         contact_sheet(number, theme, [Path(draw).stem if isinstance(draw, str) else draw.__name__ for draw in icons])
         print("wrote %s (%s), sheet in %s" % (png_folder / str(number), theme, svg_folder / ("%d_sheet.png" % number)))
 
