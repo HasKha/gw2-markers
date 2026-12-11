@@ -6,15 +6,19 @@
 # every daily reset and wrapping around after the last. adding or reordering sets
 # only changes the images and pack.lua's list of sets, never w8.xml.
 #
-#   python scripts/daily_icons.py
+#   python scripts/daily_icons.py                       every set
+#   python scripts/daily_icons.py --set roman           one set
+#   python scripts/daily_icons.py --set roman --set animals
 #
 # each set lives in scripts/daily/<theme>.py as an `icons` list of 14 drawing
 # functions, or paths (from the repo root) of existing images to reuse as they
-# are, such as "Data/icons/frog.png"; `sets` below is the cycle order. renders every set into Data/daily/1..N
-# with headless edge, writes svgs and a contact sheet per set to tmp/daily
-# (scratch, gitignored), and updates the daily_sets list in pack.lua.
+# are, such as "Data/icons/frog.png"; `sets` below is the cycle order. renders
+# the sets into Data/daily/1..N (a set's folder is its place in `sets`) with
+# headless edge, writes svgs and a contact sheet per set to tmp/daily (scratch,
+# gitignored), and updates the daily_sets list in pack.lua.
 #
 
+import argparse
 import importlib
 import re
 import shutil
@@ -34,6 +38,7 @@ count = 14
 sets = [
     "wintersday",
     "animals",
+    "roman",
 ]
 
 def contact_sheet(number, theme, names):
@@ -55,10 +60,21 @@ def contact_sheet(number, theme, names):
                        check=True, capture_output=True)
 
 def main():
-    # folders of sets no longer in the list would still ship in the zip
-    if png_folder.exists():
-        shutil.rmtree(png_folder)
+    parser = argparse.ArgumentParser(description="Render the daily geyser icon sets.")
+    parser.add_argument("--set", action="append", choices=sets, dest="only",
+                        help="render only this set (repeat for several); default: every set")
+    only = parser.parse_args().only
+
+    # folders past the last set, from sets since removed, would still ship in the zip
+    for folder in png_folder.glob("*"):
+        if folder.is_dir() and not (folder.name.isdigit() and 1 <= int(folder.name) <= len(sets)):
+            shutil.rmtree(folder)
     for number, theme in enumerate(sets, 1):
+        if only and theme not in only:
+            continue
+        # a set's folder is rebuilt whole, so no image from an older version lingers
+        if (png_folder / str(number)).exists():
+            shutil.rmtree(png_folder / str(number))
         icons = importlib.import_module("daily." + theme).icons
         assert len(icons) == count, "%s needs exactly %d icons, has %d" % (theme, count, len(icons))
         (svg_folder / str(number)).mkdir(parents=True, exist_ok=True)
@@ -68,12 +84,14 @@ def main():
             if isinstance(draw, str):
                 shutil.copyfile(root / draw, png_path)
                 continue
-            # drawn as is, measured, then drawn again centered and scaled to fill_target
+            # drawn at half size (so nothing spills off the canvas) and measured, then
+            # drawn again centered and scaled to fill_target
             parts = draw()
             svg_path = svg_folder / str(number) / ("%d_%s.svg" % (n, draw.__name__))
-            svg_path.write_text(make_svg(parts))
+            svg_path.write_text(make_svg(parts, "scale(0.5)"))
             render(svg_path, png_path)
-            svg_path.write_text(make_svg(parts, fit_transform(opaque_bounds(png_path))))
+            bounds = [edge * 2 for edge in opaque_bounds(png_path)]
+            svg_path.write_text(make_svg(parts, fit_transform(bounds, getattr(draw, "fit", "longest"))))
             render(svg_path, png_path)
         contact_sheet(number, theme, [Path(draw).stem if isinstance(draw, str) else draw.__name__ for draw in icons])
         print("wrote %s (%s), sheet in %s" % (png_folder / str(number), theme, svg_folder / ("%d_sheet.png" % number)))

@@ -171,12 +171,22 @@ def opaque_bounds(png_path: Path):
     unit = 128 / width
     return (left * unit - 64, top * unit - 64, right * unit - 64, bottom * unit - 64)
 
-def fit_transform(bounds):
-    # centers the icon and scales its longer side to fill_target of the canvas
+# for text-like sets (a drawing function with fit = "height"), every icon gets
+# the same height instead, so letters keep one size; one too wide for the
+# canvas is narrowed to fit rather than shrunk
+fit_height = 0.7
+
+def fit_transform(bounds, mode="longest"):
+    # centers the icon and scales it: its longer side to fill_target of the
+    # canvas, or with mode "height" its height to fit_height
     left, top, right, bottom = bounds
-    scale = fill_target * 128 / max(right - left, bottom - top)
     cx, cy = (left + right) / 2, (top + bottom) / 2
-    return "translate(%.3f %.3f) scale(%.4f)" % (-cx * scale, -cy * scale, scale)
+    if mode == "height":
+        scale_y = fit_height * 128 / (bottom - top)
+        scale_x = min(scale_y, fill_target * 128 / (right - left))
+    else:
+        scale_x = scale_y = fill_target * 128 / max(right - left, bottom - top)
+    return "translate(%.3f %.3f) scale(%.4f %.4f)" % (-cx * scale_x, -cy * scale_y, scale_x, scale_y)
 
 def render(svg_path: Path, png_path: Path, px=size):
     with tempfile.TemporaryDirectory() as profile:
