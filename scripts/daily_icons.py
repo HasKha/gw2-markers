@@ -47,6 +47,7 @@ sets = [
     "binary",
     "hex",
     "rhymes",
+    "unaware",
 ]
 
 def contact_sheet(number, theme, names):

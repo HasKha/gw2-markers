@@ -18,7 +18,7 @@
 -- Storage across sessions.
 
 -- cycle order, set k in Data/daily/k. scripts/daily_icons.py keeps this in sync.
-local daily_sets = { "wintersday", "animals", "roman", "binary", "hex", "@" }
+local daily_sets = { "wintersday", "animals", "roman", "binary", "hex", "@", "unaware squad" }
 
 local daily_storage_ns = "haskha"
 local daily_storage_key = "ura_daily_set"
