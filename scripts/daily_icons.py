@@ -10,16 +10,29 @@
 #   python scripts/daily_icons.py --set roman           one set
 #   python scripts/daily_icons.py --set roman --set animals
 #
-# each set lives in scripts/daily/<theme>.py as an `icons` list of 14 drawing
-# functions, or paths (from the repo root) of existing images to reuse as they
-# are, such as "Data/icons/frog.png", or handmade("name") for an image made by
-# hand and kept only in Data/daily/<set>/<n>.png; and optionally a `name` for the scripts
-# menu, when it differs from the module's (such as "@"). `sets` below is the cycle order. renders
-# the sets into Data/daily/1..N (a set's folder is its place in `sets`) with
-# headless edge, writes svgs and a contact sheet per set to tmp/daily (scratch,
-# gitignored), and updates the daily_sets list in pack.lua. the pngs are then
-# shrunk into palette pngs by pngshrink.py, to keep the zip small. handmade
-# images are left exactly as they are: run pngshrink.py on them by hand if wanted.
+# Data is the data: the images in Data/daily/<set>/<n>.png are what a set is,
+# and the primary way to make a set is to put its 14 images there directly
+# (shrunk with pngshrink.py first, to keep the zip small). no copy of them
+# belongs anywhere else, such as under scripts. drawing icons with a script is
+# only for what has no image to start from (as most of the early sets did).
+#
+# each set lives in scripts/daily/<theme>.py as an `icons` list of 14 entries:
+# - handmade("name"), the default: the image in Data/daily/<set>/<n>.png, its
+#   only copy, kept exactly as it is (see unaware.py, a set of only these)
+# - a path (from the repo root) of an existing image to reuse as it is, such as
+#   "Data/icons/frog.png", copied in and shrunk
+# - a drawing function, only as needed: drawn as svg, rendered with headless
+#   edge, fitted to the size of the others and shrunk
+# and optionally a `name` for the scripts menu, when it differs from the
+# module's (such as "@"). `sets` below is the cycle order: a set's folder is its
+# place in `sets`. rebuilds the sets into Data/daily/1..N, keeping handmade
+# images, writes svgs and a contact sheet per set to tmp/daily (scratch,
+# gitignored), and updates the daily_sets list in pack.lua.
+#
+# to turn an image that is not icon-shaped yet (another size or aspect ratio,
+# empty margins) into a handmade one, draw it once with image() from
+# daily/common.py so it is fitted like the rest, then switch the entry to
+# handmade and delete the source.
 #
 
 import argparse

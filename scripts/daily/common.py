@@ -124,9 +124,11 @@ def image(png, x=-64, y=-64, width=128, height=None, crop=None):
             % (x, y, width, height, left, top, crop_width, crop_height, href, size[0], size[1]))
 
 class handmade:
-    # an entry in a set's `icons` for an image made by hand and saved straight
-    # to Data/daily/<set>/<n>.png, its only copy: daily_icons.py keeps that file
-    # as it is (no drawing, fitting or shrinking) when it rebuilds the set.
+    # an entry in a set's `icons` for an image saved straight to
+    # Data/daily/<set>/<n>.png, its only copy: daily_icons.py keeps that file as
+    # it is (no drawing, fitting or shrinking) when it rebuilds the set. the
+    # primary way to make a set: drawing functions are only for icons that have
+    # no image to start from. shrink the image with pngshrink.py before adding it.
     # name it after what people will call it, like a drawing function
     def __init__(self, name):
         self.__name__ = name
