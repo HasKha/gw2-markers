@@ -9,7 +9,7 @@
       <MarkerCategory name="p4" DisplayName="Phase 4" fadeNear="3000" fadeFar="3100" minimapvisibility="0" mapvisibility="0" alpha="1" canFade="0" heightOffset="0" defaulttoggle="0">
         <MarkerCategory name="spots" DisplayName="Green positions" iconSize="0.55" rotate="180,0,90" />
         <MarkerCategory name="center" DisplayName="Bubble spot" iconSize="0.55" rotate="180,0,90" />
-        <MarkerCategory name="bubble" DisplayName="Bubble coverage" alpha="0.5" color="00DD00" animspeed="0" texture="Data/line.png" trailScale="0.5" />
+        <MarkerCategory name="bubble" DisplayName="Bubble coverage" alpha="0.5" color="00DD00" animspeed="0" mapShowDirection="0" texture="Data/line.png" trailScale="0.5" />
       </MarkerCategory>
     </MarkerCategory>
   </MarkerCategory>
