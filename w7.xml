@@ -11,7 +11,7 @@
         <MarkerCategory name="skyport1" DisplayName="Sky portal" minimapvisibility="0" mapvisibility="0" defaulttoggle="0" tip-description="Advanced." />
         <MarkerCategory name="skyport2" DisplayName="Sky portal 2" minimapvisibility="0" mapvisibility="0" defaulttoggle="0" tip-description="Advanced." />
       </MarkerCategory>
-      <MarkerCategory name="adina" DisplayName="Adina" iconSize="0.4" alpha="0.75" fadeNear="3000" fadeFar="3100" iconFile="Data/dot.png" heightOffset="0" rotate="0,0,0" />
+      <MarkerCategory name="adina" DisplayName="Adina" iconSize="0.4" alpha="0.75" fadeNear="3000" fadeFar="3100" iconFile="Data/dot.png" heightOffset="0" rotate="0,0,0" minimapvisibility="0" mapvisibility="0" />
       <MarkerCategory name="qadim" DisplayName="Qadim Fires" fadeNear="3000" fadeFar="3100">
         <MarkerCategory name="nm" DisplayName="NM" defaulttoggle="1">
           <MarkerCategory name="east" DisplayName="East" color="FF0000" />
